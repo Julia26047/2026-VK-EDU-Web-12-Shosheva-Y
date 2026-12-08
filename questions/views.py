@@ -1,42 +1,30 @@
-from django.shortcuts import render
-from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
+from django.shortcuts import render, get_object_or_404
 
-def paginate(objects_list, request, per_page=5):
-    paginator = Paginator(objects_list, per_page)
-    page_number = request.GET.get('page', 1)
-    try:
-        page = paginator.page(page_number)
-    except PageNotAnInteger:
-        page = paginator.page(1)
-    except EmptyPage:
-        page = paginator.page(paginator.num_pages)
-    return page
+from .models import Question, Tag, Answer
+from .pagination import paginate
 
-QUESTION_LIST = [
-    {
-        'id': i,
-        'title': f'Вопрос {i}: Как начать работать с Django?',
-        'text': f'Только начал изучать Django, подскажите, с чего начать и какие материалы лучше? Вопрос номер {i}.',
-    }
-    for i in range(1, 30)
-]
 
 def index(request):
-    page = paginate(QUESTION_LIST, request)
-    return render(request, 'questions/index.html', {'page_obj': page, 'questions': page.object_list})
+    page_obj = paginate(Question.objects.new(), request)
+    return render(request, 'questions/index.html', {'page_obj': page_obj})
+
 
 def hot(request):
-    page = paginate(QUESTION_LIST[::-1], request)
-    return render(request, 'questions/hot.html', {'page_obj': page, 'questions': page.object_list})
+    page_obj = paginate(Question.objects.hot(), request)
+    return render(request, 'questions/hot.html', {'page_obj': page_obj})
+
 
 def tag(request, tag_name):
-    page = paginate(QUESTION_LIST, request)
-    return render(request, 'questions/tag.html', {'page_obj': page, 'questions': page.object_list, 'tag': tag_name})
+    tag_obj = get_object_or_404(Tag, name=tag_name)
+    page_obj = paginate(Question.objects.by_tag(tag_name), request)
+    return render(request, 'questions/tag.html', {'page_obj': page_obj, 'tag': tag_obj})
+
 
 def question(request, question_id):
-    answers = [{'id': i, 'text': f'Ответ номер {i}. Это тестовый ответ.'} for i in range(1, 15)]
-    page = paginate(answers, request)
-    return render(request, 'questions/question.html', {'page_obj': page, 'answers': page.object_list, 'question_id': question_id})
+    q = get_object_or_404(Question.objects.new(), pk=question_id)
+    page_obj = paginate(Answer.objects.for_question(q), request)
+    return render(request, 'questions/question.html', {'question': q, 'page_obj': page_obj})
+
 
 def ask(request):
     return render(request, 'questions/ask.html')
