@@ -1,0 +1,60 @@
+{% extends 'questions/layout/base.html' %}
+{% load static %}
+
+{% block title %}{{ question.title|truncatechars:50 }} — AskPupkin{% endblock %}
+
+{% block content %}
+<div class="col-12 col-lg-9">
+    <h3 class="mb-3">{{ question.title }}</h3>
+
+    <div class="card mb-4 border-primary">
+        <div class="card-body">
+            <p>{{ question.text }}</p>
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <div>
+                    {% for t in question.tags.all %}
+                        <a href="{% url 'tag' t.name %}" class="badge text-bg-info text-decoration-none me-1">{{ t.name }}</a>
+                    {% endfor %}
+                </div>
+                <small class="text-muted">
+                    {{ question.author.username }} · {{ question.created_at|date:"d.m.Y, H:i" }}
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="mb-3">Ответы ({{ question.answers_count }})</h4>
+
+    {% for answer in page_obj %}
+        <div class="card mb-3">
+            <div class="card-body d-flex gap-3">
+                <img src="{% if answer.author.profile.avatar %}{{ answer.author.profile.avatar.url }}{% else %}{% static 'core/img/avatar.svg' %}{% endif %}"
+                     alt="Аватар" width="48" height="48">
+                <div class="flex-grow-1">
+                    <p>{{ answer.text }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            {{ answer.author.username }} · {{ answer.created_at|date:"d.m.Y, H:i" }}
+                        </small>
+                        {% if answer.is_correct %}
+                            <span class="badge bg-success">Правильный ответ</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p class="text-muted">Пока нет ни одного ответа к этому вопросу.</p>
+    {% endfor %}
+
+    {% include 'questions/partials/pagination.html' %}
+
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">Ваш ответ</h5>
+            <textarea class="form-control mb-3" rows="4" placeholder="Введите ответ..."></textarea>
+            <button class="btn btn-primary">Ответить</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
