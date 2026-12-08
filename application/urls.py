@@ -4,7 +4,6 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 from questions import views as q_views
-from core import views as c_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -13,9 +12,10 @@ urlpatterns = [
     path('tag/<str:tag_name>/', q_views.tag, name='tag'),
     path('question/<int:question_id>/', q_views.question, name='question'),
     path('ask/', q_views.ask, name='ask'),
-    path('login/', c_views.login_view, name='login'),
-    path('signup/', c_views.signup_view, name='signup'),
-    path('profile/', c_views.profile_view, name='profile'),
+    path('api/like/question/<int:question_id>/', q_views.like_question, name='like_question'),
+    path('api/like/answer/<int:answer_id>/', q_views.like_answer, name='like_answer'),
+    path('api/question/<int:question_id>/answer/<int:answer_id>/correct/', q_views.set_correct_answer, name='set_correct_answer'),
+    path('', include('core.urls')),
 ]
 
 if settings.DEBUG:

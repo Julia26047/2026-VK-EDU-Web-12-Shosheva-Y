@@ -5,7 +5,7 @@ from faker import Faker
 from questions.models import Profile, Tag, Question, Answer, QuestionLike, AnswerLike
 
 fake = Faker('ru_RU')
-CHUNK_SIZE = 5000
+CHUNK_SIZE = 1000
 
 class Command(BaseCommand):
     help = 'Заполняет базу тестовыми данными'
@@ -96,7 +96,7 @@ class Command(BaseCommand):
         likes_count = ratio * 200
         self.stdout.write(f'Создаю {likes_count} лайков вопросов...')
         question_likes = [
-            QuestionLike(user=random.choice(users), question=random.choice(questions))
+            QuestionLike(user=random.choice(users), question=random.choice(questions), value=random.choice([1, -1]))
             for _ in range(likes_count)
         ]
         QuestionLike.objects.bulk_create(question_likes, batch_size=CHUNK_SIZE, ignore_conflicts=True)
@@ -104,7 +104,7 @@ class Command(BaseCommand):
 
         self.stdout.write(f'Создаю {likes_count} лайков ответов...')
         answer_likes = [
-            AnswerLike(user=random.choice(users), answer=random.choice(answers))
+            AnswerLike(user=random.choice(users), answer=random.choice(answers), value=random.choice([1, -1]))
             for _ in range(likes_count)
         ]
         AnswerLike.objects.bulk_create(answer_likes, batch_size=CHUNK_SIZE, ignore_conflicts=True)
