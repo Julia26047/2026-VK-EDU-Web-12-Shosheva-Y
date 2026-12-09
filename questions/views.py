@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db.models import Sum, Q
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
@@ -8,6 +8,8 @@ from django.views.decorators.http import require_POST
 from .forms import AskForm, AnswerForm
 from .models import Question, Tag, Answer, QuestionLike, AnswerLike
 from .pagination import paginate
+from .tasks import notify_new_answer, send_new_answer_email
+from .centrifugo_utils import generate_connection_token
 
 
 def index(request):
@@ -42,6 +44,7 @@ def question(request, question_id):
     else:
         q = get_object_or_404(Question.objects.new(), pk=question_id)
         page_obj = paginate(Answer.objects.for_question(q), request)
+
     answer_form = AnswerForm()
 
     if request.method == 'POST':
@@ -49,6 +52,8 @@ def question(request, question_id):
             answer_form = AnswerForm(request.POST, author=request.user, question=q)
             if answer_form.is_valid():
                 answer = answer_form.save()
+                notify_new_answer.delay(q.pk, answer.pk, answer.text, answer.author.username)
+                send_new_answer_email.delay(q.pk, answer.author.username)
                 total = Answer.objects.for_question(q).count()
                 per_page = page_obj.paginator.per_page
                 last_page = (total + per_page - 1) // per_page
@@ -72,7 +77,6 @@ def ask(request):
             return redirect('question', question_id=q.pk)
     else:
         form = AskForm()
-
     return render(request, 'questions/ask.html', {'form': form})
 
 
@@ -80,7 +84,6 @@ def ask(request):
 def like_question(request, question_id):
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Требуется авторизация'}, status=401)
-
     question = get_object_or_404(Question, pk=question_id)
     try:
         value = int(request.POST.get('value', 1))
@@ -90,8 +93,7 @@ def like_question(request, question_id):
         return JsonResponse({'error': 'Неверное значение'}, status=400)
 
     like, created = QuestionLike.objects.get_or_create(
-        user=request.user, question=question,
-        defaults={'value': value}
+        user=request.user, question=question, defaults={'value': value}
     )
     if not created:
         if like.value == value:
@@ -107,7 +109,6 @@ def like_question(request, question_id):
     new_score = Question.objects.filter(pk=question_id).annotate(
         likes_count=Coalesce(Sum('likes__value'), 0)
     ).values_list('likes_count', flat=True).first()
-
     return JsonResponse({'score': new_score, 'user_vote': user_vote})
 
 
@@ -115,7 +116,6 @@ def like_question(request, question_id):
 def like_answer(request, answer_id):
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Требуется авторизация'}, status=401)
-
     answer = get_object_or_404(Answer, pk=answer_id)
     try:
         value = int(request.POST.get('value', 1))
@@ -125,8 +125,7 @@ def like_answer(request, answer_id):
         return JsonResponse({'error': 'Неверное значение'}, status=400)
 
     like, created = AnswerLike.objects.get_or_create(
-        user=request.user, answer=answer,
-        defaults={'value': value}
+        user=request.user, answer=answer, defaults={'value': value}
     )
     if not created:
         if like.value == value:
@@ -142,7 +141,6 @@ def like_answer(request, answer_id):
     new_score = Answer.objects.filter(pk=answer_id).annotate(
         likes_count=Coalesce(Sum('likes__value'), 0)
     ).values_list('likes_count', flat=True).first()
-
     return JsonResponse({'score': new_score, 'user_vote': user_vote})
 
 
@@ -150,14 +148,28 @@ def like_answer(request, answer_id):
 def set_correct_answer(request, question_id, answer_id):
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Требуется авторизация'}, status=401)
-
     question = get_object_or_404(Question, pk=question_id)
     if question.author != request.user:
         return JsonResponse({'error': 'Только автор вопроса может отметить правильный ответ'}, status=403)
-
     answer = get_object_or_404(Answer, pk=answer_id, question=question)
     Answer.objects.filter(question=question).update(is_correct=False)
     answer.is_correct = True
     answer.save()
-
     return JsonResponse({'success': True, 'answer_id': answer.pk})
+
+
+@login_required
+def centrifugo_token(request):
+    token = generate_connection_token(request.user.id)
+    return JsonResponse({'token': token})
+
+
+def search(request):
+    query = request.GET.get('q', '').strip()
+    page_obj = None
+    if query:
+        questions_qs = Question.objects.filter(
+            Q(title__icontains=query) | Q(text__icontains=query)
+        ).order_by('-created_at')
+        page_obj = paginate(questions_qs, request)
+    return render(request, 'questions/search.html', {'page_obj': page_obj, 'query': query})

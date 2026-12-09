@@ -16,6 +16,8 @@ urlpatterns = [
     path('api/like/answer/<int:answer_id>/', q_views.like_answer, name='like_answer'),
     path('api/question/<int:question_id>/answer/<int:answer_id>/correct/', q_views.set_correct_answer, name='set_correct_answer'),
     path('', include('core.urls')),
+    path('search/', q_views.search, name='search'),
+    path('api/centrifugo/token/', q_views.centrifugo_token, name='centrifugo_token'),
 ]
 
 if settings.DEBUG:

@@ -160,4 +160,78 @@
         </div>
     {% endif %}
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/centrifuge@5/dist/centrifuge.min.js"></script>
+<script>
+const defaultAvatarUrl = "{% static 'core/img/avatar.svg' %}";
+
+document.addEventListener('DOMContentLoaded', function() {
+    const questionId = {{ question.pk }};
+    const currentPage = {{ page_obj.number }};
+    const totalPages = {{ page_obj.paginator.num_pages }};
+
+    fetch('{% url "centrifugo_token" %}', {
+        headers: {'X-Requested-With': 'XMLHttpRequest'}
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.token) return;
+
+        const centrifuge = new Centrifuge('ws://127.0.0.1:8001/connection/websocket');
+        centrifuge.setToken(data.token);
+        
+        centrifuge.on('connected', function() {
+            const sub = centrifuge.subscribe('question:' + questionId, function(ctx) {
+                handleNewAnswer(ctx.data);
+            });
+        });
+
+        centrifuge.connect();
+    });
+
+    function handleNewAnswer(data) {
+        const newAnswerHTML = `
+            <div class="card mb-3" id="answer-${data.answer_id}">
+                <div class="card-body">
+                    <div class="d-flex gap-3">
+                        <div class="text-center flex-shrink-0">
+                            <img src="${defaultAvatarUrl}" alt="Аватар" width="48" height="48">
+                            <div class="mt-2 d-flex align-items-center justify-content-center gap-1">
+                                <span class="badge bg-secondary">0</span>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <p>${data.answer_text}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    ${data.author_username} · только что
+                                </small>
+                                <span class="badge bg-success">Новый!</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const emptyMsg = document.querySelector('.text-muted');
+        if (emptyMsg && emptyMsg.textContent.includes('Пока нет ни одного ответа')) {
+            emptyMsg.remove();
+        }
+
+        const answerForm = document.getElementById('answer-form');
+        if (answerForm) {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = newAnswerHTML;
+            answerForm.parentNode.insertBefore(tempDiv.firstElementChild, answerForm);
+        } else {
+            document.querySelector('.col-12.col-lg-9').insertAdjacentHTML('beforeend', newAnswerHTML);
+        }
+
+        if (currentPage < totalPages) {
+            alert('Появился новый ответ! Перейдите на последнюю страницу.');
+        }
+    }
+});
+</script>
 {% endblock %}

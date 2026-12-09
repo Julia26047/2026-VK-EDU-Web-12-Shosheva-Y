@@ -19,13 +19,12 @@
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="menu">
-            <form class="d-flex flex-grow-1 mx-md-3 my-2 my-md-0" role="search">
-                <input class="form-control me-2" type="search" placeholder="Поиск">
+            <form class="d-flex flex-grow-1 mx-md-3 my-2 my-md-0" role="search" action="{% url 'search' %}" method="get">
+                <input class="form-control me-2" type="search" name="q" placeholder="Поиск" value="{{ request.GET.q }}">
                 <button class="btn btn-outline-secondary" type="submit">Найти</button>
             </form>
             {% if user.is_authenticated %}
                 <a class="btn btn-success me-md-3 mb-2 mb-md-0" href="{% url 'ask' %}">ASK!</a>
-                <div class="d-flex align-items-center gap-2">
                     <a href="{% url 'core:profile' %}" class="text-decoration-none d-flex align-items-center">
                         {% if user.profile.avatar %}
                             <img src="{{ user.profile.avatar.url }}" alt="Аватар" width="32" height="32" class="rounded-circle me-1">
@@ -73,9 +72,13 @@
             <div class="card">
                 <div class="card-header fw-bold">Best members</div>
                 <ul class="list-group list-group-flush">
-                    <li class="list-group-item"><a href="#" class="text-decoration-none">Mr. Freeman</a></li>
-                    <li class="list-group-item"><a href="#" class="text-decoration-none">Dr. House</a></li>
-                    <li class="list-group-item"><a href="#" class="text-decoration-none">Bender</a></li>
+                    {% for user in best_members %}
+                        <li class="list-group-item">
+                            <a href="#" class="text-decoration-none">{{ user.username }}</a>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted small">Пока нет активных пользователей.</li>
+                    {% endfor %}
                 </ul>
             </div>
         </aside>

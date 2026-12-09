@@ -1,0 +1,45 @@
+{% extends 'questions/layout/base.html' %}
+
+{% block title %}Поиск: {{ query }} — AskPupkin{% endblock %}
+
+{% block content %}
+<div class="col-12 col-lg-9">
+    <h3 class="mb-4">
+        {% if query %}
+            Результаты поиска по запросу: «{{ query }}»
+        {% else %}
+            Поиск по вопросам
+        {% endif %}
+    </h3>
+
+    {% if page_obj and page_obj.paginator.count > 0 %}
+        <p class="text-muted">Найдено вопросов: {{ page_obj.paginator.count }}</p>
+
+        {% for q in page_obj %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <a href="{% url 'question' q.pk %}" class="text-decoration-none">{{ q.title }}</a>
+                    </h5>
+                    <p class="card-text text-muted">{{ q.text|truncatewords:30 }}</p>
+                    <div class="d-flex justify-content-between align-items-center small text-muted">
+                        <span>{{ q.author.username }} · {{ q.created_at|date:"d.m.Y, H:i" }}</span>
+                        <span>Ответов: {{ q.answers_count }}</span>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+
+        {% include 'questions/partials/pagination.html' %}
+
+    {% elif query %}
+        <div class="alert alert-info">
+            По вашему запросу ничего не найдено. Попробуйте изменить формулировку.
+        </div>
+    {% else %}
+        <div class="alert alert-secondary">
+            Введите поисковый запрос, чтобы найти нужные вопросы.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

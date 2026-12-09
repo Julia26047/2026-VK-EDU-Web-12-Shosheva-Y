@@ -70,3 +70,4 @@ def profile_view(request):
         form = ProfileForm(instance=profile)
 
     return render(request, 'core/profile.html', {'form': form})
+

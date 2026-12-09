@@ -15,3 +15,5 @@ media/
 .env.local
 .env.docker
 !.env.example
+celerybeat-schedule.db*
+centrifugo/
