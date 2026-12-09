@@ -1,0 +1,60 @@
+{% load static %}
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex gap-3">
+            <div class="text-center flex-shrink-0">
+                {% if obj.author.profile.avatar %}
+                    <img src="{{ obj.author.profile.avatar.url }}" alt="Аватар" width="48" height="48" class="rounded-circle">
+                {% else %}
+                    <img src="{% static 'core/img/avatar.svg' %}" alt="Аватар" width="48" height="48">
+                {% endif %}
+                <div class="mt-2 d-flex align-items-center justify-content-center gap-1">
+                    <button type="button"
+                            class="btn btn-sm {% if obj.user_vote == 1 %}btn-success{% else %}btn-outline-secondary{% endif %} like-btn"
+                            data-target="question"
+                            data-id="{{ obj.pk }}"
+                            data-value="1"
+                            {% if not user.is_authenticated %}disabled{% endif %}
+                            title="{% if user.is_authenticated %}Лайкнуть{% else %}Войдите, чтобы лайкнуть{% endif %}">▲</button>
+                    <span class="badge fs-5
+                        {% if obj.likes_count > 0 %}bg-success
+                        {% elif obj.likes_count < 0 %}bg-danger
+                        {% else %}bg-secondary{% endif %}"
+                        id="question-{{ obj.pk }}-score">{{ obj.likes_count }}</span>
+                    <button type="button"
+                            class="btn btn-sm {% if obj.user_vote == -1 %}btn-danger{% else %}btn-outline-secondary{% endif %} like-btn"
+                            data-target="question"
+                            data-id="{{ obj.pk }}"
+                            data-value="-1"
+                            {% if not user.is_authenticated %}disabled{% endif %}
+                            title="{% if user.is_authenticated %}Дизлайкнуть{% else %}Войдите, чтобы дизлайкнуть{% endif %}">▼</button>
+                </div>
+            </div>
+            <div class="flex-grow-1" style="min-width: 0;">
+                <h5 class="card-title text-truncate">
+                    <a href="{% url 'question' obj.pk %}" class="text-decoration-none">{{ obj.title }}</a>
+                </h5>
+                <p class="card-text text-muted small text-break">{{ obj.text|truncatechars:150 }}</p>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <a href="{% url 'question' obj.pk %}" class="text-decoration-none small">
+                            Ответов: {{ obj.answers_count }}
+                        </a>
+                        <span class="text-muted">·</span>
+                        <span class="text-muted small">Теги:</span>
+                        <ul class="list-inline mb-0 d-flex flex-wrap gap-1">
+                            {% for t in obj.tags.all %}
+                                <li class="list-inline-item">
+                                    <a href="{% url 'tag' t.name %}" class="badge text-bg-secondary text-decoration-none">{{ t.name }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <small class="text-muted text-truncate" style="max-width: 220px;">
+                        {{ obj.author.username }} · {{ obj.created_at|date:"d.m.Y, H:i" }}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

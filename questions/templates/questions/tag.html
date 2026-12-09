@@ -1,0 +1,17 @@
+{% extends 'questions/layout/base.html' %}
+
+{% block title %}Тег {{ tag.name }} — AskPupkin{% endblock %}
+
+{% block content %}
+<div class="col-12 col-lg-9 d-flex flex-column gap-3">
+    <h3>Вопросы по тегу: <span class="badge text-bg-secondary">{{ tag.name }}</span></h3>
+
+    {% for question in page_obj %}
+        {% include 'questions/partials/question.html' with obj=question %}
+    {% empty %}
+        <p class="text-muted">Пока нет ни одного вопроса с этим тегом.</p>
+    {% endfor %}
+
+    {% include 'questions/partials/pagination.html' %}
+</div>
+{% endblock %}

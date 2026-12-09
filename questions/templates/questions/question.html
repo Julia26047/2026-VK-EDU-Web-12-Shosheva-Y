@@ -1,0 +1,163 @@
+{% extends 'questions/layout/base.html' %}
+{% load static %}
+
+{% block title %}{{ question.title|truncatechars:50 }} — AskPupkin{% endblock %}
+
+{% block content %}
+<div class="col-12 col-lg-9">
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex gap-3">
+                <div class="text-center flex-shrink-0">
+                    {% if question.author.profile.avatar %}
+                        <img src="{{ question.author.profile.avatar.url }}" alt="Аватар" width="64" height="64" class="rounded-circle">
+                    {% else %}
+                        <img src="{% static 'core/img/avatar.svg' %}" alt="Аватар" width="64" height="64">
+                    {% endif %}
+                    <div class="mt-2 d-flex align-items-center justify-content-center gap-1">
+                        <button type="button"
+                                class="btn btn-sm {% if question.user_vote == 1 %}btn-success{% else %}btn-outline-secondary{% endif %} like-btn"
+                                data-target="question"
+                                data-id="{{ question.pk }}"
+                                data-value="1"
+                                {% if not user.is_authenticated %}disabled{% endif %}
+                                title="{% if user.is_authenticated %}Лайкнуть{% else %}Войдите, чтобы лайкнуть{% endif %}">▲</button>
+                        <span class="badge fs-5
+                            {% if question.likes_count > 0 %}bg-success
+                            {% elif question.likes_count < 0 %}bg-danger
+                            {% else %}bg-secondary{% endif %}"
+                            id="question-{{ question.pk }}-score">{{ question.likes_count }}</span>
+                        <button type="button"
+                                class="btn btn-sm {% if question.user_vote == -1 %}btn-danger{% else %}btn-outline-secondary{% endif %} like-btn"
+                                data-target="question"
+                                data-id="{{ question.pk }}"
+                                data-value="-1"
+                                {% if not user.is_authenticated %}disabled{% endif %}
+                                title="{% if user.is_authenticated %}Дизлайкнуть{% else %}Войдите, чтобы дизлайкнуть{% endif %}">▼</button>
+                    </div>
+                </div>
+                <div class="flex-grow-1">
+                    <h3 class="mb-3">{{ question.title }}</h3>
+                    <p>{{ question.text }}</p>
+                    <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+                        <div>
+                            <span class="text-muted small">Теги:</span>
+                            <ul class="list-inline mb-0 d-inline ms-2">
+                                {% for t in question.tags.all %}
+                                    <li class="list-inline-item">
+                                        <a href="{% url 'tag' t.name %}" class="badge text-bg-info text-decoration-none">{{ t.name }}</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <small class="text-muted">
+                            {{ question.author.username }} · {{ question.created_at|date:"d.m.Y, H:i" }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="mb-3">Ответы ({{ question.answers_count }})</h4>
+
+    {% for answer in page_obj %}
+        <div class="card mb-3" id="answer-{{ answer.pk }}">
+            <div class="card-body">
+                <div class="d-flex gap-3">
+                    <div class="text-center flex-shrink-0">
+                        {% if answer.author.profile.avatar %}
+                            <img src="{{ answer.author.profile.avatar.url }}" alt="Аватар" width="48" height="48" class="rounded-circle">
+                        {% else %}
+                            <img src="{% static 'core/img/avatar.svg' %}" alt="Аватар" width="48" height="48">
+                        {% endif %}
+                        <div class="mt-2 d-flex align-items-center justify-content-center gap-1">
+                            <button type="button"
+                                    class="btn btn-sm {% if answer.user_vote == 1 %}btn-success{% else %}btn-outline-secondary{% endif %} like-btn"
+                                    data-target="answer"
+                                    data-id="{{ answer.pk }}"
+                                    data-value="1"
+                                    {% if not user.is_authenticated %}disabled{% endif %}
+                                    title="{% if user.is_authenticated %}Лайкнуть{% else %}Войдите, чтобы лайкнуть{% endif %}">▲</button>
+                            <span class="badge
+                                {% if answer.likes_count > 0 %}bg-success
+                                {% elif answer.likes_count < 0 %}bg-danger
+                                {% else %}bg-secondary{% endif %}"
+                                id="answer-{{ answer.pk }}-score">{{ answer.likes_count }}</span>
+                            <button type="button"
+                                    class="btn btn-sm {% if answer.user_vote == -1 %}btn-danger{% else %}btn-outline-secondary{% endif %} like-btn"
+                                    data-target="answer"
+                                    data-id="{{ answer.pk }}"
+                                    data-value="-1"
+                                    {% if not user.is_authenticated %}disabled{% endif %}
+                                    title="{% if user.is_authenticated %}Дизлайкнуть{% else %}Войдите, чтобы дизлайкнуть{% endif %}">▼</button>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1">
+                        <p>{{ answer.text }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                {{ answer.author.username }} · {{ answer.created_at|date:"d.m.Y, H:i" }}
+                            </small>
+                            {% if question.author == user %}
+                                {% if answer.is_correct %}
+                                    <button type="button" class="btn btn-sm btn-success correct-btn" data-answer-id="{{ answer.pk }}">
+                                        ✓ Правильный ответ
+                                    </button>
+                                {% else %}
+                                    <button type="button" class="btn btn-sm btn-outline-success correct-btn" data-answer-id="{{ answer.pk }}">
+                                        Отметить правильным
+                                    </button>
+                                {% endif %}
+                            {% else %}
+                                {% if answer.is_correct %}
+                                    <span class="badge bg-success">
+                                        <input type="checkbox" checked disabled> Правильный ответ
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted">
+                                        <input type="checkbox" disabled> Правильный ответ
+                                    </span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p class="text-muted">Пока нет ни одного ответа к этому вопросу.</p>
+    {% endfor %}
+
+    {% include 'questions/partials/pagination.html' %}
+
+    {% if user.is_authenticated %}
+        <div class="card mt-4" id="answer-form">
+            <div class="card-body">
+                <h5 class="card-title">Ваш ответ</h5>
+                <form method="post" action="{% url 'question' question.pk %}">
+                    {% csrf_token %}
+                    {% for field in answer_form %}
+                        <div class="mb-3">
+                            {{ field }}
+                            {% if field.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in field.errors %}{{ error }}<br>{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary">Ответить</button>
+                </form>
+            </div>
+        </div>
+    {% else %}
+        <div class="card mt-4">
+            <div class="card-body text-center">
+                <p class="text-muted mb-3">Войдите, чтобы оставить ответ.</p>
+                <a href="{% url 'core:login' %}?next={{ request.path }}" class="btn btn-primary">Войти</a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
