@@ -82,6 +82,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(function(err) {
                 console.error('Like error:', err);
+                alert('Не удалось изменить оценку. Попробуйте ещё раз.');
             });
         });
     });
@@ -113,11 +114,13 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(function(data) {
                 if (data && data.success) {
                     window.location.reload();
+                } else {
+                    alert('Не удалось отметить ответ как правильный.');
                 }
             })
             .catch(function(err) {
                 console.error('Correct error:', err);
-                alert(err);
+                alert('Не удалось отметить ответ как правильный. Попробуйте ещё раз.');
             });
         });
     });

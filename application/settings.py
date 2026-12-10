@@ -162,6 +162,17 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'Europe/Moscow'
 
+CELERY_BEAT_SCHEDULE = {
+    'recalculate-popular-tags-every-hour': {
+        'task': 'questions.tasks.recalculate_popular_tags',
+        'schedule': 3600.0,
+    },
+    'recalculate-best-members-every-hour': {
+        'task': 'questions.tasks.recalculate_best_members',
+        'schedule': 3600.0,
+    },
+}
+
 CENTRIFUGO_URL = os.getenv('CENTRIFUGO_URL', 'http://127.0.0.1:8001')
 CENTRIFUGO_API_URL = os.getenv('CENTRIFUGO_API_URL', 'http://127.0.0.1:8001/api')
 CENTRIFUGO_API_KEY = os.getenv('CENTRIFUGO_API_KEY', 'key')

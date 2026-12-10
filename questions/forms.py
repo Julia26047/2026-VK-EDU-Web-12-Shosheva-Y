@@ -1,4 +1,7 @@
+import re
 from django import forms
+from django.db import transaction
+
 from .models import Question, Answer, Tag
 
 
@@ -41,9 +44,16 @@ class AskForm(forms.ModelForm):
         tag_names = [t.strip() for t in raw.split(',') if t.strip()]
         if len(tag_names) > 5:
             raise forms.ValidationError('Не более 5 тегов.')
+
+        pattern = re.compile(r'^[a-zA-Zа-яА-ЯёЁ0-9_-]+$')
         for name in tag_names:
             if len(name) > 50:
                 raise forms.ValidationError(f'Тег "{name}" слишком длинный (макс. 50 символов).')
+            if not pattern.match(name):
+                raise forms.ValidationError(
+                    f'Тег "{name}" содержит недопустимые символы. '
+                    'Разрешены только буквы, цифры, дефис и подчёркивание.'
+                )
         return tag_names
 
     def save(self, commit=True):
@@ -51,10 +61,11 @@ class AskForm(forms.ModelForm):
         if self.author is not None:
             question.author = self.author
         if commit:
-            question.save()
-            for name in self.cleaned_data['tags']:
-                tag, _ = Tag.objects.get_or_create(name=name)
-                question.tags.add(tag)
+            with transaction.atomic():
+                question.save()
+                for name in self.cleaned_data['tags']:
+                    tag, _ = Tag.objects.get_or_create(name=name)
+                    question.tags.add(tag)
         return question
 
 

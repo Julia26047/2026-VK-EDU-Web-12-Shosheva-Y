@@ -4,7 +4,8 @@ from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 
 from questions.models import Profile
 
-
+from django.db import transaction
+git
 class LoginForm(AuthenticationForm):
     username = forms.CharField(
         label='Логин',
@@ -35,11 +36,12 @@ class SignupForm(UserCreationForm):
         self.fields['password2'].widget.attrs.update({'class': 'form-control', 'placeholder': 'Повторите пароль'})
 
     def save(self, commit=True):
-        user = super().save(commit=False)
-        user.email = self.cleaned_data['email']
-        if commit:
-            user.save()
-            Profile.objects.create(user=user)
+        with transaction.atomic():
+            user = super().save(commit=False)
+            user.set_password(self.cleaned_data['password'])
+            if commit:
+                user.save()
+                Profile.objects.create(user=user)
         return user
 
 

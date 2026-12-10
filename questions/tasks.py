@@ -25,11 +25,27 @@ def recalculate_popular_tags():
 
 @shared_task
 def recalculate_best_members():
+    from django.db.models import Subquery, OuterRef
     one_week_ago = timezone.now() - timedelta(days=7)
+
+    q_likes_sub = Question.objects.filter(
+        author=OuterRef('pk'),
+        created_at__gte=one_week_ago
+    ).values('author').annotate(
+        total=Coalesce(Sum('likes__value'), 0)
+    ).values('total')[:1]
+
+    a_likes_sub = Answer.objects.filter(
+        author=OuterRef('pk'),
+        created_at__gte=one_week_ago
+    ).values('author').annotate(
+        total=Coalesce(Sum('likes__value'), 0)
+    ).values('total')[:1]
+
     users = list(
         User.objects.annotate(
-            q_likes=Coalesce(Sum('questions__likes__value', filter=Q(questions__created_at__gte=one_week_ago)), 0),
-            a_likes=Coalesce(Sum('answers__likes__value', filter=Q(answers__created_at__gte=one_week_ago)), 0),
+            q_likes=Coalesce(Subquery(q_likes_sub), 0),
+            a_likes=Coalesce(Subquery(a_likes_sub), 0),
         )
         .annotate(total_likes=F('q_likes') + F('a_likes'))
         .filter(total_likes__gt=0)

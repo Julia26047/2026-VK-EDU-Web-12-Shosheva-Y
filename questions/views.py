@@ -53,7 +53,8 @@ def question(request, question_id):
             if answer_form.is_valid():
                 answer = answer_form.save()
                 notify_new_answer.delay(q.pk, answer.pk, answer.text, answer.author.username)
-                send_new_answer_email.delay(q.pk, answer.author.username)
+                if answer.author != q.author:
+                    send_new_answer_email.delay(q.pk, answer.author.username)
                 total = Answer.objects.for_question(q).count()
                 per_page = page_obj.paginator.per_page
                 last_page = (total + per_page - 1) // per_page

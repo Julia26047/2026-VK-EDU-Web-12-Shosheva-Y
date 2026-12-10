@@ -33,7 +33,7 @@
                                 data-id="{{ question.pk }}"
                                 data-value="-1"
                                 {% if not user.is_authenticated %}disabled{% endif %}
-                                title="{% if user.is_authenticated %}Дизлайкнуть{% else %}Войдите, чтобы дизлайкнуть{% endif %}">▼</button>
+                                title="{% if user.is_authenticated %}Дизлайкнуть{% else %}Войти, чтобы дизлайкнуть{% endif %}">▼</button>
                     </div>
                 </div>
                 <div class="flex-grow-1">
@@ -78,7 +78,7 @@
                                     data-id="{{ answer.pk }}"
                                     data-value="1"
                                     {% if not user.is_authenticated %}disabled{% endif %}
-                                    title="{% if user.is_authenticated %}Лайкнуть{% else %}Войдите, чтобы лайкнуть{% endif %}">▲</button>
+                                    title="{% if user.is_authenticated %}Лайкнуть{% else %}Войти, чтобы лайкнуть{% endif %}">▲</button>
                             <span class="badge
                                 {% if answer.likes_count > 0 %}bg-success
                                 {% elif answer.likes_count < 0 %}bg-danger
@@ -90,7 +90,7 @@
                                     data-id="{{ answer.pk }}"
                                     data-value="-1"
                                     {% if not user.is_authenticated %}disabled{% endif %}
-                                    title="{% if user.is_authenticated %}Дизлайкнуть{% else %}Войдите, чтобы дизлайкнуть{% endif %}">▼</button>
+                                    title="{% if user.is_authenticated %}Дизлайкнуть{% else %}Войти, чтобы дизлайкнуть{% endif %}">▼</button>
                         </div>
                     </div>
                     <div class="flex-grow-1">
@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const centrifuge = new Centrifuge('ws://127.0.0.1:8001/connection/websocket');
         centrifuge.setToken(data.token);
-        
+
         centrifuge.on('connected', function() {
             const sub = centrifuge.subscribe('question:' + questionId, function(ctx) {
                 handleNewAnswer(ctx.data);
@@ -190,29 +190,63 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     function handleNewAnswer(data) {
-        const newAnswerHTML = `
-            <div class="card mb-3" id="answer-${data.answer_id}">
-                <div class="card-body">
-                    <div class="d-flex gap-3">
-                        <div class="text-center flex-shrink-0">
-                            <img src="${defaultAvatarUrl}" alt="Аватар" width="48" height="48">
-                            <div class="mt-2 d-flex align-items-center justify-content-center gap-1">
-                                <span class="badge bg-secondary">0</span>
-                            </div>
-                        </div>
-                        <div class="flex-grow-1">
-                            <p>${data.answer_text}</p>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <small class="text-muted">
-                                    ${data.author_username} · только что
-                                </small>
-                                <span class="badge bg-success">Новый!</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
+        const card = document.createElement('div');
+        card.className = 'card mb-3';
+        card.id = 'answer-' + data.answer_id;
+
+        const cardBody = document.createElement('div');
+        cardBody.className = 'card-body';
+
+        const row = document.createElement('div');
+        row.className = 'd-flex gap-3';
+
+        const leftCol = document.createElement('div');
+        leftCol.className = 'text-center flex-shrink-0';
+
+        const avatar = document.createElement('img');
+        avatar.src = defaultAvatarUrl;
+        avatar.alt = 'Аватар';
+        avatar.width = 48;
+        avatar.height = 48;
+
+        const scoreWrap = document.createElement('div');
+        scoreWrap.className = 'mt-2 d-flex align-items-center justify-content-center gap-1';
+
+        const scoreBadge = document.createElement('span');
+        scoreBadge.className = 'badge bg-secondary';
+        scoreBadge.textContent = '0';
+        scoreWrap.appendChild(scoreBadge);
+
+        leftCol.appendChild(avatar);
+        leftCol.appendChild(scoreWrap);
+
+        const rightCol = document.createElement('div');
+        rightCol.className = 'flex-grow-1';
+
+        const answerText = document.createElement('p');
+        answerText.textContent = data.answer_text;
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'd-flex justify-content-between align-items-center';
+
+        const metaInfo = document.createElement('small');
+        metaInfo.className = 'text-muted';
+        metaInfo.textContent = data.author_username + ' · только что';
+
+        const newBadge = document.createElement('span');
+        newBadge.className = 'badge bg-success';
+        newBadge.textContent = 'Новый!';
+
+        metaRow.appendChild(metaInfo);
+        metaRow.appendChild(newBadge);
+
+        rightCol.appendChild(answerText);
+        rightCol.appendChild(metaRow);
+
+        row.appendChild(leftCol);
+        row.appendChild(rightCol);
+        cardBody.appendChild(row);
+        card.appendChild(cardBody);
 
         const emptyMsg = document.querySelector('.text-muted');
         if (emptyMsg && emptyMsg.textContent.includes('Пока нет ни одного ответа')) {
@@ -221,11 +255,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const answerForm = document.getElementById('answer-form');
         if (answerForm) {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = newAnswerHTML;
-            answerForm.parentNode.insertBefore(tempDiv.firstElementChild, answerForm);
+            answerForm.parentNode.insertBefore(card, answerForm);
         } else {
-            document.querySelector('.col-12.col-lg-9').insertAdjacentHTML('beforeend', newAnswerHTML);
+            document.querySelector('.col-12.col-lg-9').appendChild(card);
         }
 
         if (currentPage < totalPages) {
